@@ -12,7 +12,7 @@ import json
 import random
 from pathlib import Path
 
-from common import (RULES, age_on, base_pay, deductions, family_allowance, hourly_wage, long_service_allowance,
+from common import (RULES, age_on, base_pay, deductions, family_allowance, health_ins_type, hourly_wage, long_service_allowance,
                     month_start, ordinary_wage, school_level, shift_allowance, welfare_allocation, won10)
 
 HERE = Path(__file__).parent
@@ -121,7 +121,8 @@ def main():
                             child_order=str(kids.index(next(k for k in kids if k[3] == birth)) + 1) if rel == "자녀" else "",
                             is_dependent="Y" if dep else "N",
                             school_level=school_level(b, TODAY) if rel == "자녀" else "",
-                            disabled="N", deceased_date="", registered_at=reg))
+                            disabled="N", deceased_date="", registered_at=reg,
+                            health_ins_type=health_ins_type(fid, rel, gender, b, dep) or ""))
         T["family"] = (T["family"][0], [f for f in T["family"][1] if f["emp_id"] != eid] + new)
         T["family"][1].sort(key=lambda f: int(f["family_id"][1:]))
         fam = fam_for_calc(new)

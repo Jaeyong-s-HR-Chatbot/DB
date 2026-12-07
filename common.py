@@ -2,6 +2,7 @@
 숫자는 모두 rules/rules.json 에서 읽는다 (AI가 계산하지 않고 이 공식으로만 계산)."""
 import datetime as dt
 import json
+import random
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -180,3 +181,33 @@ def welfare_allocation(hire, family_rows, year):
     if hire.year == year:  # 입사 연도는 남은 달만큼 비례
         amt = won10(amt * (13 - hire.month) / 12)
     return amt
+
+
+# 가족 건강보험 자격 (가정값, 시연용). "피부양자" = 이 직원의 건강보험 피부양자.
+# 보수규정 시행세칙 제24조②: 가족수당 부양가족은 "국민건강보험 피부양자로 등재된 사람" 중 나이 조건을 채운 사람이라
+# is_dependent=Y면 언제나 피부양자. 부모가 나이 조건(남 60·여 55세 이상)을 채우는데 is_dependent=N이면 이 직원의 피부양자가 아님.
+# 난수는 가족번호로 씨앗을 정한 별도 Random → generate.py seed 42 흐름이 안 바뀌고, golden_personas.py 가 다시 만들어도 같은 값.
+HEALTH_INS_TYPES = ("직장가입자", "지역가입자", "피부양자")
+
+
+def health_ins_type(family_id, relation, gender, birth, is_dependent, deceased=None, expected=False):
+    """가족 한 명의 건강보험 자격. 사망했거나 출생 전이면 None"""
+    birth = d(birth)
+    if deceased or expected or birth is None or birth > TODAY:
+        return None
+    if is_dependent:
+        return "피부양자"
+    rng = random.Random(f"health-ins:{family_id}")
+    age = age_on(birth, TODAY)
+    pick = lambda work, region, dep=0.0: rng.choices(HEALTH_INS_TYPES, (work, region, dep))[0]   # noqa: E731
+    if relation == "배우자":
+        return pick(0.85, 0.15)
+    if relation == "자녀":                     # 20세 이상 (20세 미만은 is_dependent=Y)
+        return pick(0.30, 0.10, 0.60) if age < 25 else pick(0.75, 0.15, 0.10)
+    if relation in ("부", "모", "배우자부", "배우자모"):
+        if relation in ("부", "모") and age < (60 if gender == "M" else 55):
+            return pick(0.55, 0.30, 0.15)      # 나이 조건 전이라 가족수당은 없어도 피부양자일 수 있음
+        return pick(0.55, 0.45) if age < 65 else pick(0.20, 0.80)
+    if relation in ("조부", "조모", "조부모"):
+        return pick(0.10, 0.90)
+    return pick(0.70, 0.30)                    # 형제자매

@@ -61,7 +61,8 @@ tables:
     name: 가족
     columns: {family_id: 가족번호, emp_id: 사원번호, relation: 관계, name: 가족성명, birth_date: 생년월일,
               gender: 성별코드, child_order: 자녀순위, is_dependent: 부양여부, school_level: 학력구분,
-              disabled: 장애여부, deceased_date: 사망일자, registered_at: 등록일자}
+              disabled: 장애여부, deceased_date: 사망일자, registered_at: 등록일자,
+              health_ins_type: 건강보험자격}
   hr_history:
     name: 인사발령
     columns: {history_id: 발령번호, emp_id: 사원번호, event_type: 발령구분, effective_date: 발령일자,

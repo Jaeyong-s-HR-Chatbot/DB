@@ -109,6 +109,7 @@ tables:
       disabled: text
       deceased_date: date
       registered_at: date
+      health_ins_type: text
   hr_history:
     pk:
     - history_id
