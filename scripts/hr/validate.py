@@ -9,7 +9,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from common import (ATT_END, RULES, TODAY, age_on, annual_grant, base_pay, d, deductions, family_allowance,
+from common import (ATT_END, HEALTH_INS_TYPES, RULES, TODAY, age_on, annual_grant, base_pay, d, deductions, family_allowance,
                     first_workday, hourly_wage, is_workday, long_service_allowance, month_end, month_start,
                     ordinary_wage, probation_end, school_level, shift_allowance, welfare_allocation, won10, workdays)
 
@@ -342,6 +342,14 @@ for f in T["family"]:
             errs.append(f"{f['family_id']} 출생 전 가족 등록")
     elif f["child_order"] or f["school_level"]:
         errs.append(f"{f['family_id']} 자녀 아닌데 순위·학교급")
+    # 건강보험 자격: 가족수당 부양가족은 피부양자 (보수규정 시행세칙 제24조②), 사망·출생 전은 비움
+    alive = born and not f["deceased_date"]
+    if alive and f["health_ins_type"] not in HEALTH_INS_TYPES:
+        errs.append(f"{f['family_id']} 건강보험 자격 없음")
+    if not alive and f["health_ins_type"]:
+        errs.append(f"{f['family_id']} 사망·출생 전인데 건강보험 자격")
+    if f["is_dependent"] == "Y" and alive and f["health_ins_type"] != "피부양자":
+        errs.append(f"{f['family_id']} 부양가족인데 피부양자 아님")
     if f["deceased_date"] and d(f["deceased_date"]) > TODAY:
         errs.append(f"{f['family_id']} 미래 사망일")
     if f["relation"] == "배우자" and f["gender"] == e["gender"]:

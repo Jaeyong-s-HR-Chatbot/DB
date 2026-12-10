@@ -16,7 +16,7 @@ from pathlib import Path
 from faker import Faker
 
 from common import (ATT_END, ATT_START, PAY_MONTHS, RULES, TODAY, add_months, age_on, annual_grant, base_pay,
-                    deductions, family_allowance, hourly_wage, is_workday, long_service_allowance, month_end,
+                    deductions, family_allowance, health_ins_type, hourly_wage, is_workday, long_service_allowance, month_end,
                     month_start, ordinary_wage, probation_end, school_level, service_years, shift_allowance,
                     welfare_allocation, won10, workdays)
 
@@ -1009,9 +1009,12 @@ for e in employees:
                              child_order=order.get(f["family_id"]), is_dependent=YN(f["is_dependent"]),
                              school_level=school_level(f["birth_date"], TODAY) if f["relation"] == "자녀" else None,
                              disabled=YN(random.random() < 0.015), deceased_date=f["death_date"],
-                             registered_at=None if expected else f["added_date"]))
+                             registered_at=None if expected else f["added_date"],
+                             health_ins_type=health_ins_type(fid(f["family_id"]), REL_OUT.get(f["relation"], f["relation"]),
+                                                             f["gender"], f["birth_date"], f["is_dependent"],
+                                                             f["death_date"], expected)))
 write("family", fam_rows, ["family_id", "emp_id", "relation", "name", "birth_date", "gender", "child_order",
-                           "is_dependent", "school_level", "disabled", "deceased_date", "registered_at"])
+                           "is_dependent", "school_level", "disabled", "deceased_date", "registered_at", "health_ins_type"])
 LS_YEARS = RULES["long_service_leave"]["years"]
 lb_rows = []
 for e in employees:

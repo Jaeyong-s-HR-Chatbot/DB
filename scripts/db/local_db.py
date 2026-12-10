@@ -83,6 +83,7 @@ def load():
     psql("hrdb", "-f", str(INIT / "08_hide_r32_broken_tables.sql"), user="hr")   # 위임전결 별표 1 정리 (깨진 15조각 검색 제외)
     psql("hrdb", "-f", str(INIT / "09_r27_contract_form.sql"), user="hr")   # 전문직 근로계약서 안의 조 → 서식
     psql("hrdb", "-f", str(INIT / "10_article_refs.sql"), user="hr")   # 조 ↔ 조 인용 연결표 (rag.article_refs)
+    psql("hrdb", "-f", str(INIT / "11_family_health_ins.sql"), user="hr")   # 가족 건강보험 자격 (hr.family.health_ins_type)
     print("완료:", URL)
 
 
