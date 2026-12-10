@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts" / "db"))
 import db_setup  # noqa: E402
 
 AS_OF = "2026-11-19"          # 질문 기준일 (오늘)

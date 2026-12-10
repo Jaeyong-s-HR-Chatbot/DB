@@ -27,7 +27,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts" / "db"))
 DATA = Path(os.environ.get("PENSION_DATA_DIR") or ROOT / "data" / "pension")
 API = DATA / "api"
 

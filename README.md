@@ -28,8 +28,8 @@ Python 3.12만 있으면 돼요. 이미 깔린 PostgreSQL과 겹치지 않게 **
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python local_db.py load      # 처음 한 번
-.venv\Scripts\python local_db.py start     # 컴퓨터를 다시 켠 뒤에는 이것만
+.venv\Scripts\python scripts/db/local_db.py load      # 처음 한 번
+.venv\Scripts\python scripts/db/local_db.py start     # 컴퓨터를 다시 켠 뒤에는 이것만
 ```
 
 맥과 리눅스에서는 `.venv/bin/python`을 써요. 접속 주소는 `postgresql://hr:hrpass@localhost:5433/hrdb`예요.
@@ -43,7 +43,7 @@ py -3.12 -m venv .venv
 
 ```powershell
 $env:HRDB_URL = "postgresql://hr:hrpass@localhost:5433/hrdb"   # Docker는 5432
-.venv\Scripts\python rag_load_hang.py
+.venv\Scripts\python scripts/rag/rag_load_hang.py
 ```
 
 임베딩도 저장소에 함께 있어서 GPU 없이 넣을 수 있어요.
@@ -214,7 +214,7 @@ flowchart TD
 
 덕분에 "결근하면 무슨 서류 내요?"처럼 물어도 서식을 찾을 수 있어요. 챗봇은 `rag.form_links`를 보고 **답에 인용한 조문의 서식**을 함께 보여 줘요.
 
-코드는 표 [`rag_tables.py`](rag_tables.py), 서식 [`rag_forms.py`](rag_forms.py), 스캔 [`rag_scans.py`](rag_scans.py), 위임전결 [`rag_delegation.py`](rag_delegation.py)에 있어요.
+코드는 표 [`rag_tables.py`](scripts/rag/rag_tables.py), 서식 [`rag_forms.py`](scripts/rag/rag_forms.py), 스캔 [`rag_scans.py`](scripts/rag/rag_scans.py), 위임전결 [`rag_delegation.py`](scripts/rag/rag_delegation.py)에 있어요.
 
 ### 조문 사이의 연결
 
@@ -262,12 +262,12 @@ flowchart TD
 <br>
 
 ```bash
-python generate.py         # 가상 임직원 만들기 (항상 같은 결과)
-python validate.py         # 정합성 검사 18개
-python test_validate.py    # 일부러 오류를 넣어 검사기 시험
-python db_setup.py         # 로컬 DB 준비
-python load_erp.py         # 회사 DB 흉내
-python connector.py        # hr로 동기화
+python scripts/hr/generate.py         # 가상 임직원 만들기 (항상 같은 결과)
+python scripts/hr/validate.py         # 정합성 검사 18개
+python tests/test_validate.py    # 일부러 오류를 넣어 검사기 시험
+python scripts/db/db_setup.py         # 로컬 DB 준비
+python scripts/hr/load_erp.py         # 회사 DB 흉내
+python scripts/hr/connector.py        # hr로 동기화
 ```
 
 </details>
@@ -279,23 +279,23 @@ python connector.py        # hr로 동기화
 
 ```bash
 # 회사 규정
-python rag_fetch.py        # 원문 받기
-python rag_build.py        # 조 단위로 자르기
-python rag_scans.py        # 스캔 문서 추가
+python scripts/rag/rag_fetch.py        # 원문 받기
+python scripts/rag/rag_build.py        # 조 단위로 자르기
+python scripts/rag/rag_scans.py        # 스캔 문서 추가
 
 # 법령 (.env에 LAW_OC 인증키 필요)
-python law_fetch_api.py
-python law_build.py
+python scripts/rag/law_fetch_api.py
+python scripts/rag/law_build.py
 
 # 검색 조각
-python rag_tables.py       # 별표 표 고치기
-python rag_rechunk.py      # 항 단위로 자르기
-python rag_unwrap.py       # 줄바꿈 고치기
-python rag_appendix_links.py
-python rag_article_refs.py
+python scripts/rag/rag_tables.py       # 별표 표 고치기
+python scripts/rag/rag_rechunk.py      # 항 단위로 자르기
+python scripts/rag/rag_unwrap.py       # 줄바꿈 고치기
+python scripts/rag/rag_appendix_links.py
+python scripts/rag/rag_article_refs.py
 
-# rag_embed_hang_colab.ipynb를 Colab GPU에서 실행해 data/hang/에 넣은 뒤
-python rag_load_hang.py
+# notebooks/rag_embed_hang_colab.ipynb를 Colab GPU에서 실행해 data/hang/에 넣은 뒤
+python scripts/rag/rag_load_hang.py
 ```
 
 순서를 바꾸면 결과가 달라져요. 규정을 다시 자르면 표 고치기부터 다시 해 주세요.
@@ -323,19 +323,24 @@ python pension/market_load.py
 
 </details>
 
-`python db_viewer.py`를 실행하면 http://127.0.0.1:8765 에서 DB를 바로 조회할 수 있어요. (읽기 전용)
+`python scripts/db/db_viewer.py`를 실행하면 http://127.0.0.1:8765 에서 DB를 바로 조회할 수 있어요. (읽기 전용)
 
 ## 폴더 구조
 
 ```
 DB/
-├─ generate.py · validate.py · connector.py   인사 데이터
-├─ rag_*.py · law_*.py                        규정과 법령
-├─ pension/                                   퇴직연금
-├─ rules/ · mapping/                          규정 기준값과 회사별 연결표
-├─ data/                                      만들어진 데이터
-├─ deploy/initdb/                             DB 덤프와 변경 SQL
-└─ docs/erd/                                  표 관계도
+├─ scripts/
+│  ├─ hr/          가상 임직원 생성, 검사, 커넥터
+│  ├─ rag/         규정과 법령 처리
+│  └─ db/          DB 띄우기, 덤프, 조회 화면
+├─ pension/        퇴직연금 처리
+├─ data/           만들어진 데이터
+├─ deploy/initdb/  DB 덤프와 변경 SQL
+├─ rules/          규정 기준값과 문서 목록
+├─ mapping/        회사별 연결표
+├─ notebooks/      Colab 노트북
+├─ tests/          시험
+└─ docs/erd/       표 관계도
 ```
 
 ---

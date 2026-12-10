@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts" / "db"))
 from db_setup import connect, get_server  # noqa: E402
 
 DATA = Path(os.environ.get("PENSION_DATA_DIR") or ROOT / "data" / "pension")

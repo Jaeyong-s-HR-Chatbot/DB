@@ -51,6 +51,6 @@ gunzip -c deploy/initdb/11_pension_market.sql.gz | psql -d hrdb   # 실제 퇴�
 | 11_pension_market.sql.gz | 실제 퇴직연금 상품 검색 스키마 `pension_market` (가상 `pension`과 별개): `market_funds`(펀드 194개, 보험사 특별계정 16곳, 기준일 2026-11-30, 기간 수익률 포함) · `market_fund_prices`(기준가 이력 185,935행) · `market_rates`(원리금보장 금리 1,451행, 한국산업은행 자체 상품 19개, 2021-04~2026-12). 출처 금융위원회 퇴직연금기본정보·한국산업은행 퇴직연금(원리금보장)상품 금리정보(공공데이터포털). 백엔드 `pension_market` 도구(실제 상품 검색)가 `market_funds`를 읽어요. 만든 방법: `pension/pension_fetch_api.py`(키 필요) → `market_build.py` → `market_load.py` → 덤프. 다른 스키마에 의존하지 않음 |
 
 - 테이블 35개, 약 49만 행, 규정·법령 조각 임베딩(BGE-M3, 1024차원) 2,583개, 문서 46건(규정 33 + 법령 13), 조각 2,915개
-- 만든 방법: `.venv/bin/python db_export.py` — 덤프 후 새 DB에 되살려 모든 테이블 건수가 같은지 자동 확인
+- 만든 방법: `.venv/bin/python scripts/db/db_export.py` — 덤프 후 새 DB에 되살려 모든 테이블 건수가 같은지 자동 확인
 - 챗봇 조회 도구는 **hr**, 규정 검색은 **rag.chunks** (`embedding <=> 질문벡터`, `WHERE searchable AND categories && ARRAY['근태관리','공통']`)만 읽으면 됩니다
 - 모든 인물·값은 가상 데이터입니다. 비밀번호 hrpass는 로컬 개발용입니다
