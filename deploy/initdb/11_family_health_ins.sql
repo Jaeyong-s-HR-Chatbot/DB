@@ -1,4 +1,4 @@
--- 가족 건강보험 자격 (직장가입자 / 지역가입자 / 피부양자, 사망·출생 전은 NULL). family_health_ins_sql.py 가 만듦 (손으로 고치지 말 것)
+-- 가족 건강보험 자격 (직장가입자 / 지역가입자 / 피부양자, 사망·출생 전은 NULL). scripts/hr/family_health_ins_sql.py 가 만듦 (손으로 고치지 말 것)
 -- 피부양자 = 이 직원의 건강보험 피부양자. 가족수당 부양가족(is_dependent=Y)은 모두 피부양자 (보수규정 시행세칙 제24조②). 나머지는 시연용 가정값
 SET client_encoding = 'UTF8';   -- Windows psql 기본(CP949)으로 읽어도 깨지지 않게
 BEGIN;

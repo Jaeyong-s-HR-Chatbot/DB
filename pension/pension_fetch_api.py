@@ -1,6 +1,6 @@
 """퇴직연금 실데이터 받기(공공데이터포털 Open API 2종) → data/pension/api/ 에 원본 행 저장. 매일 돌려도 안전(변경분만).
 
-실행: .venv/bin/python pension/pension_fetch_api.py [--days N] [--max-pages N] [--selftest]
+실행: .venv/bin/python pension/pension_fetch_api.py [--days N(첫 실행 시 받을 기간, 기본 1100일 = 3년 수익률용)] [--max-pages N] [--selftest]
 필요: hr_db/.env 의 DATA_GO_KR_KEY (공공데이터포털에서 두 API 활용신청 후 발급, 채팅·코드에 적지 말 것)
   - 키가 없으면 "건너뜀" 으로 끝냄(종료 코드 0). 이미 받은 데이터는 그대로 두고 다음 단계가 그걸 씀
 
@@ -13,7 +13,8 @@
      응답 항목: bseYm, irtAlySttDt, irtAlyEndDt, prdNm, prdJinTrmCone, set1Irt~set4Irt  → kdb_rows.jsonl
 변경 감지: 기준일(basDt)·기준월(bseYm) 상태를 state.json 에 저장해 그 이후분만 요청, 행 키로 중복 제거
 결과 기록: data/pension/api/changes.json (새 행 수), state.json
-호출 사이 0.3초 간격. 호출 주소(키 포함)는 로그에 남기지 않음
+실제 범위(12/08 확인): 보험사 특별계정(생명·손해보험협회) 15개사 펀드 약 184개, 주말 포함 매일, 기준가 정수, 공시는 약 1주 늦음.
+한쪽 API 가 실패해도 다른 쪽은 저장(둘 다 실패일 때만 종료 코드 1). 호출 사이 0.3초 간격. 호출 주소(키 포함)는 로그에 남기지 않음
 """
 import datetime as dt
 import json
@@ -26,7 +27,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts" / "db"))
 DATA = Path(os.environ.get("PENSION_DATA_DIR") or ROOT / "data" / "pension")
 API = DATA / "api"
 
@@ -149,7 +150,7 @@ def main():
     if not key:
         print("pension_fetch: DATA_GO_KR_KEY 없음 → 건너뜀 (기존 받은 데이터 유지)")
         return
-    days = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 365
+    days = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 1100
     max_pages = int(sys.argv[sys.argv.index("--max-pages") + 1]) if "--max-pages" in sys.argv else 500
     API.mkdir(parents=True, exist_ok=True)
     sp = API / "state.json"
@@ -159,23 +160,33 @@ def main():
     # 1) 펀드 기준가 (금융위)
     begin = st.get("fund_last_basDt") or (today - dt.timedelta(days=days)).strftime("%Y%m%d")
     end = (today + dt.timedelta(days=1)).strftime("%Y%m%d")
-    rows, total = paged(FSC_URL, {"serviceKey": key, "resultType": "json", "beginBasDt": begin, "endBasDt": end}, parse_fsc, max_pages)
-    new_f, all_f = merge(API / "fund_rows.jsonl", rows, fund_key)
-    if rows:
-        st["fund_last_basDt"] = max(r["basDt"] for r in rows)
+    fails, rows, krows, new_f, all_f, new_k, all_k = [], [], [], 0, 0, 0, 0
+    try:
+        rows, total = paged(FSC_URL, {"serviceKey": key, "resultType": "json", "beginBasDt": begin, "endBasDt": end}, parse_fsc, max_pages)
+        new_f, all_f = merge(API / "fund_rows.jsonl", rows, fund_key)
+        if rows:
+            st["fund_last_basDt"] = max(r["basDt"] for r in rows)
+    except Exception as e:   # 한쪽이 실패해도 다른 쪽은 받고 상태 저장
+        fails.append(f"금융위 {e}")
 
     # 2) 원리금보장 금리 (산업은행, 마지막으로 받은 달부터 다시: 월 데이터 수정 대비)
     s_ym = st.get("kdb_last_ym") or "202101"
     e_ym = today.strftime("%Y%m")
-    krows, _ = paged(KDB_URL, {"serviceKey": key, "sBseYm": s_ym, "eBseYm": e_ym}, parse_kdb, max_pages)
-    new_k, all_k = merge(API / "kdb_rows.jsonl", krows, kdb_key)
-    if krows:
-        st["kdb_last_ym"] = max(r["bseYm"] for r in krows)
+    try:
+        krows, _ = paged(KDB_URL, {"serviceKey": key, "sBseYm": s_ym, "eBseYm": e_ym}, parse_kdb, max_pages)
+        new_k, all_k = merge(API / "kdb_rows.jsonl", krows, kdb_key)
+        if krows:
+            st["kdb_last_ym"] = max(r["bseYm"] for r in krows)
+    except Exception as e:
+        fails.append(f"산업은행 {e}")
 
     json.dump(st, open(sp, "w"), ensure_ascii=False, indent=1)
     json.dump({"run_date": today.isoformat(), "fund_requested": len(rows), "fund_new": new_f, "fund_total": all_f,
                "kdb_requested": len(krows), "kdb_new": new_k, "kdb_total": all_k}, open(API / "changes.json", "w"), ensure_ascii=False, indent=1)
-    print(f"pension_fetch: 펀드 기준가 새 {new_f}행(누적 {all_f}), 원리금보장 금리 새 {new_k}행(누적 {all_k})")
+    msg = f"pension_fetch: 펀드 기준가 새 {new_f}행(누적 {all_f}), 원리금보장 금리 새 {new_k}행(누적 {all_k})"
+    print(msg + (" / 실패: " + "; ".join(fails) if fails else ""))
+    if len(fails) == 2:   # 둘 다 실패면 단계 실패로 기록. 하나만 실패면 받은 쪽으로 다음 단계 진행(실패는 기록 칸에 남음)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

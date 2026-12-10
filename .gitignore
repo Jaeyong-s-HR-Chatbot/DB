@@ -20,3 +20,6 @@ data/laws/embeddings.npy
 data/hang/embeddings.npy
 data/hang/embedding_texts.json
 data/hang/load.log
+# 실제 퇴직연금 공시: API 원본·중간 CSV는 올리지 않음 (pension_fetch_api.py → market_build.py 로 다시 만듦, 적재 결과는 deploy/initdb/11_pension_market.sql.gz)
+data/pension/api/
+data/pension/market_build/
